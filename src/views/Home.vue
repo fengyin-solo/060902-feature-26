@@ -60,8 +60,20 @@
       <div class="card error-card">
         <div class="icon">😢</div>
         <h3>出了点小问题</h3>
-        <p>{{ store.error }}</p>
-        <button class="btn btn-secondary" @click="store.error = null">重新尝试</button>
+        <p class="error-message">{{ store.error }}</p>
+        <div class="error-actions">
+          <button class="btn btn-secondary" @click="retryUpload">📁 重新选择</button>
+          <button class="btn btn-secondary" @click="retryLoadDemo">🎭 加载示例</button>
+          <button class="btn btn-secondary" @click="toggleFormatInfo">💡 查看格式说明</button>
+        </div>
+        <div v-if="showFormatInfo" class="error-format-info">
+          <h4>💡 支持的格式</h4>
+          <ul>
+            <li><strong>安卓：</strong>SMS Backup & Restore 导出的 XML 文件</li>
+            <li><strong>iPhone：</strong>iTunes 备份中的 sms.db 或导出的文本/CSV</li>
+            <li><strong>通用：</strong>CSV（需包含号码、内容、时间、类型列）</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -132,6 +144,7 @@ import { findLoveLetters } from '@/detectors'
 const router = useRouter()
 const fileInput = ref(null)
 const isDragging = ref(false)
+const showFormatInfo = ref(false)
 
 function triggerFileInput() {
   fileInput.value.click()
@@ -155,6 +168,7 @@ async function handleDrop(e) {
 async function processFile(file) {
   store.processing = true
   store.error = null
+  showFormatInfo.value = false
   
   try {
     const conversations = await parseSmsFile(file)
@@ -177,6 +191,7 @@ async function processFile(file) {
 async function loadDemo() {
   store.processing = true
   store.error = null
+  showFormatInfo.value = false
   
   try {
     await new Promise(resolve => setTimeout(resolve, 800))
@@ -194,6 +209,7 @@ async function loadDemo() {
 
 function clearAll() {
   store.clearAll()
+  showFormatInfo.value = false
   if (fileInput.value) {
     fileInput.value.value = ''
   }
@@ -217,6 +233,27 @@ function getTagClass(tag) {
   if (tag.includes('撒娇') || tag.includes('可爱') || tag.includes('叠字')) return 'tag-cute'
   if (tag.includes('高频') || tag.includes('秒回') || tag.includes('互动')) return 'tag-freq'
   return 'tag'
+}
+
+function retryUpload() {
+  store.error = null
+  showFormatInfo.value = false
+  if (fileInput.value) {
+    fileInput.value.value = ''
+  }
+  setTimeout(() => {
+    triggerFileInput()
+  }, 100)
+}
+
+function retryLoadDemo() {
+  store.error = null
+  showFormatInfo.value = false
+  loadDemo()
+}
+
+function toggleFormatInfo() {
+  showFormatInfo.value = !showFormatInfo.value
 }
 </script>
 
@@ -307,7 +344,7 @@ function getTagClass(tag) {
 
 .error-card {
   text-align: center;
-  max-width: 500px;
+  max-width: 560px;
   margin: 0 auto;
 }
 
@@ -321,8 +358,39 @@ function getTagClass(tag) {
   margin-bottom: 1rem;
 }
 
-.error-card button {
-  margin-top: 1.5rem;
+.error-message {
+  color: var(--text-dark);
+  margin-bottom: 1.5rem;
+  line-height: 1.6;
+}
+
+.error-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.error-format-info {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+
+.error-format-info h4 {
+  margin-bottom: 1rem;
+  color: var(--text-dark);
+  text-align: center;
+}
+
+.error-format-info ul {
+  list-style: none;
+}
+
+.error-format-info li {
+  padding: 0.5rem 0;
+  color: var(--text-light);
 }
 
 .results-header {
